@@ -1,0 +1,8 @@
+node_modules/
+dist/
+review/
+*.tsbuildinfo
+test-results/
+.env*
+inspect.mjs
+capture.mjs
