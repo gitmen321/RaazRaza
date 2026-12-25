@@ -1,0 +1,175 @@
+.arcade {
+  position: absolute;
+  top: 65px;
+  left: 16px;
+  z-index: 4;
+  line-height: 1.2;
+}
+.switch {
+  font: 12px/1 monospace;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 24px;
+  background: var(--bg);
+  border: 1px solid #415474;
+  color: var(--text-secondary);
+  padding: 0 15px;
+}
+.playing .switch,
+.switch:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.arcade.playing {
+  inset: 0 0 auto;
+  height: 0;
+  pointer-events: none;
+}
+
+.playing::before {
+  content: "";
+  position: fixed;
+  top: 56px;
+  left: 0;
+  right: 0;
+  height: 54px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  z-index: 1;
+}
+html:has(.playing) {
+  scroll-padding-top: 110px;
+}
+.playing .switch,
+.level [role="status"],
+.pad,
+#instructions,
+.resume,
+.replay {
+  position: fixed;
+  top: 61px;
+  z-index: 2;
+}
+.playing .switch {
+  left: 16px;
+  pointer-events: auto;
+}
+.level {
+  outline: none;
+  color: var(--text-primary);
+  font-size: 18px;
+}
+.world {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  pointer-events: none;
+}
+.world > g:not(:last-child):not(:has(.chip)) {
+  opacity: 0.6;
+}
+.chip {
+  filter: drop-shadow(0 0 4px #bb99ff);
+}
+.level [role="status"],
+#instructions {
+  line-height: 44px;
+}
+.level [role="status"] {
+  right: 18px;
+  color: var(--accent);
+}
+#instructions,
+.resume,
+.replay {
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.resume,
+.replay {
+  pointer-events: auto;
+  background: var(--bg);
+  z-index: 3;
+}
+.level:has(.resume, .replay) :is(#instructions, .pad) {
+  display: none;
+}
+.pad {
+  display: none;
+}
+.pad button {
+  pointer-events: auto;
+  height: 44px;
+  width: 44px;
+  background: var(--surface);
+  border-radius: 8px;
+  touch-action: none;
+  user-select: none;
+}
+.pad button:active {
+  background: #26616a;
+}
+@media (pointer: coarse), (max-width: 900px) {
+  .pad {
+    display: flex;
+    right: 6px;
+    gap: 2px;
+  }
+  #instructions,
+  .level [role="status"] span {
+    display: none;
+  }
+  .level [role="status"] {
+    left: 115px;
+    right: auto;
+    font-size: 16px;
+  }
+  .playing .switch {
+    left: 5px;
+    padding: 0 8px;
+    font-size: 10px;
+  }
+  .resume,
+  .replay {
+    right: 8px;
+    left: auto;
+    transform: none;
+  }
+}
+@media (max-width: 365px) {
+  .playing .switch svg {
+    display: none;
+  }
+  .level [role="status"] {
+    left: 86px;
+  }
+}
+.profile {
+  border-radius: 12px;
+  object-fit: cover;
+  object-position: 50% 43%;
+  width: 100%;
+  max-width: 300px;
+  height: auto;
+  aspect-ratio: 1;
+  align-self: start;
+  justify-self: center;
+}
+@media (max-width: 700px) {
+  .arcade {
+    left: 8px;
+    top: 60px;
+  }
+  .switch {
+    font-size: 11px;
+    padding: 0 10px;
+  }
+  .profile {
+    width: min(68vw, 270px);
+  }
+}

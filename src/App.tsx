@@ -33,6 +33,8 @@ import { siGithub, siLinkedin } from "simple-icons";
 import "@fontsource/ntr/latin-400.css";
 import { projects, featured, jobs, type Project } from "./data";
 import Portrait from "./Portrait";
+import portrait from "./portrait.webp";
+import Game from "./Game";
 import "./style.css";
 const mail = "mailto:raazraz621@gmail.com",
   git = "https://github.com/gitmen321",
@@ -369,6 +371,7 @@ function Home() {
   return (
     <>
       <section id="home">
+        <Game />
         <Portrait />
         <div>
           <h1>
@@ -400,34 +403,33 @@ function Home() {
           <div>
             <p>
               I’m <strong>Muhammad Raz</strong>, a software engineer based in
-              India. I enjoy turning messy real-world processes into software
-              that works reliably. I’ve worked directly with business
-              stakeholders, shipped integrations for fuel-station operations,
-              and built backend services and applied AI workflows.
+              India. I started with Flutter and now build APIs, data
+              integrations and full-stack products. At <em>Emilda &amp; Co</em>,
+              I connected fuel-station systems to live operations dashboards.
             </p>
-            <p>
-              I started with Flutter and mobile development, then moved toward
-              backend and full-stack engineering. Today I’m particularly
-              interested in API design, transactional data integrity,
-              distributed workflows, security and AI systems grounded in real
-              business rules.
-            </p>
+            <p>Here are a few tools I work with:</p>
             <ul className="skills">
               {[
-                "Python, FastAPI, SQLAlchemy, Pydantic, Alembic",
-                "Node.js, Express.js, NestJS",
-                "PostgreSQL, MongoDB, Redis, SQLite, Supabase",
-                "React, TypeScript, JavaScript, Next.js, Flutter",
-                "Docker, Linux, Git, CI/CD, pytest, Jest",
-                "LangGraph, LangChain, LangSmith, MCP, RAG, Gemini, pgvector",
+                "Python",
+                "TypeScript",
+                "FastAPI",
+                "Node.js",
+                "PostgreSQL",
+                "React",
               ].map((s) => (
                 <li key={s}>{s}</li>
               ))}
             </ul>
           </div>
-          <div className="mono" aria-hidden>
-            MR
-          </div>
+          <img
+            className="profile"
+            src={portrait}
+            loading="lazy"
+            decoding="async"
+            width="300"
+            height="300"
+            alt="Muhammad Raz outdoors under a blue sky"
+          />
         </div>
       </section>
       <Experience />

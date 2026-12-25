@@ -1,5 +1,7 @@
 # Muhammad Raz · Portfolio V2
 
+Select Game mode below the header to play across the homepage. Press Down to descend along either margin or Up or Space to climb. Use Left and Right to cross between sections and collect the chips. The camera follows the robot. Scroll manually to explore another section. Phones have touch controls. The game pauses when focus leaves it. Choose Resume game to return, or Escape or Exit game to finish.
+
 Use Node 22.18+ and npm. From this folder run `npm install` (or `npm ci` with the lockfile), then `npm run dev`. In PowerShell with script execution disabled use npm.cmd.
 
 Run `npm run typecheck`, `npm run lint`, `npm run build` and `npm test`. Playwright starts a local preview on port 4173 and uses installed Google Chrome. Screenshots go to review/. Run `npm run preview` separately for manual review. The accessibility check uses axe. The browser tests also render review/social-preview.png for manual inspection before replacing the public preview. Run `node --experimental-strip-types scripts/links.mjs` for public HTTP checks.

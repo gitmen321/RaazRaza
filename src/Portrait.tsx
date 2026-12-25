@@ -1,154 +1,222 @@
 import { useEffect, useRef } from "react";
-// Paths follow the supplied portrait in its original 960 × 1280 coordinate space.
-const layers: [number, string][] = [
+import { black } from "./photos";
+
+// Coordinates follow the 1280 × 960 black-shirt reference. The silhouette
+// excludes the canopy and wall when sampling the original photo.
+const outline =
+  "M349 960 Q355 748 435 693 L632 581 Q600 517 582 407 Q544 409 538 342 Q491 248 528 187 Q533 123 612 99 L715 68 L760 81 Q817 62 851 103 Q945 111 956 219 Q983 324 932 379 L919 475 L898 552 L988 571 Q1012 547 1090 586 Q1175 541 1264 689 L1280 960Z";
+const tones: [number, string][] = [
+  [78, outline],
+  [117, "M636 554 L869 503 Q915 661 806 745 L741 755 Q634 704 636 554"],
   [
-    115,
-    "M28 1000 Q73 810 190 810 L290 777 Q292 730 354 707 L520 690 Q560 684 584 736 Q794 773 819 809 L891 1000Z",
-  ],
-  [64, "M360 668 L516 570 Q511 690 559 730 L427 896 L326 790Z"],
-  [128, "M516 586 L531 699 L555 733 L427 893 L390 839 Q493 795 516 586"],
-  [
-    210,
-    "M288 779 L338 826 L425 899 L319 853Z M432 886 L563 714 L635 805 L547 777Z",
-  ],
-  [
-    138,
-    "M255 469 L284 579 Q284 640 353 714 Q374 751 456 709 Q515 659 521 578 Q551 578 543 506 Q540 472 519 491 L482 395Z",
+    142,
+    "M587 304 Q576 546 661 612 L721 674 Q761 698 813 658 Q895 598 903 482 Q938 463 922 379 L905 320 L840 175 L615 172Z",
   ],
   [
-    216,
-    "M374 474 L484 432 Q516 516 485 603 L458 666 L407 700 L347 689 L324 619 L356 545Z",
+    206,
+    "M730 396 L814 354 L866 206 L920 376 L893 541 Q867 613 774 668 L757 621 L828 576 L769 535 L743 516Z",
   ],
   [
-    177,
-    "M290 571 L332 552 L347 576 L319 624 L306 631Z M296 530 L306 505 L340 506 L357 517Z M378 491 L450 460 L475 486 L426 486Z",
+    243,
+    "M888 235 L901 362 L856 357Z M745 407 L786 436 L803 505 L758 518Z M844 466 L893 405 L884 516 L831 542Z M788 613 L837 581 L821 611Z",
   ],
   [
-    102,
-    "M265 510 L358 500 L340 561 L310 581 L281 568Z M367 510 L460 479 L482 512 L403 550 L375 542Z",
+    98,
+    "M596 401 L679 384 L728 401 L693 485 L642 479Z M767 407 L846 377 L884 402 L819 453Z M659 569 Q748 513 837 568 L782 555 L714 557Z M696 510 L751 534 L796 505 L780 504 L745 518Z M680 583 L814 573 Q762 617 680 583",
   ],
   [
-    158,
-    "M284 553 Q308 525 343 540 L313 544Z M388 523 Q421 491 467 511 L426 509Z",
+    48,
+    "M598 386 Q626 345 708 379 L710 394 L627 382Z M772 384 Q827 333 879 375 L814 372Z M616 428 Q657 380 708 419 L672 412 L659 422 L644 415Z M768 415 Q820 368 869 399 L832 399 L820 411 L804 402Z M683 589 Q749 578 813 573 L763 590Z M697 617 L785 616 L756 631Z",
   ],
   [
-    12,
-    "M268 533 Q297 501 339 529 L312 523Z M376 509 Q412 476 463 500 L414 496Z M282 559 Q304 530 340 545 L297 555Z M389 530 Q416 501 464 514 Q429 537 389 530",
+    180,
+    "M629 428 L657 417 L697 425Z M788 413 L825 408 L852 402 L828 418Z M711 594 L799 581 L774 605Z M704 451 L702 507 L743 517Z",
   ],
   [
-    252,
-    "M363 522 L337 601 L378 611 L398 587 L375 585Z M405 558 L471 530 L457 571Z M347 672 L428 641 L392 667Z",
+    67,
+    "M565 396 Q491 259 532 185 Q557 89 690 94 L827 103 L927 201 L947 311 L912 389 Q881 357 884 228 Q841 482 817 405 Q843 265 813 210 Q714 209 623 244 Q589 263 594 405Z",
   ],
   [
-    43,
-    "M327 610 L340 592 L348 609 L380 616 L410 599 L384 626 L325 616Z M313 663 Q329 632 397 613 L445 617 L395 628Z M328 661 L429 635 L453 641 L431 641 L379 661Z M336 692 Q397 735 501 628 Q427 769 351 719Z",
+    159,
+    "M607 143 Q693 50 794 104 Q685 73 607 143 M771 122 Q901 55 935 222 Q898 80 771 122 M802 148 Q897 159 843 365 Q919 164 802 148 M891 186 Q978 276 903 352 Q959 280 891 186 M534 248 Q566 106 675 128 Q559 85 534 248 M827 164 Q864 265 756 328 Q873 284 827 164",
   ],
   [
-    72,
-    "M268 532 Q235 530 241 489 Q171 478 199 416 Q184 373 237 353 Q242 313 306 317 Q365 262 401 307 Q458 279 477 323 Q556 328 545 390 Q584 416 553 451 L578 457 Q563 485 513 489 L495 514 L480 452 Q442 462 413 433 Q433 482 380 501 L395 466 Q354 527 262 481Z",
-  ],
-  [
-    145,
-    "M207 421 Q219 331 316 347 Q238 347 207 421 M260 365 Q313 447 376 354 Q332 462 260 365 M211 444 Q285 521 375 446 Q300 534 211 444 M356 319 Q430 285 456 378 Q427 309 356 319 M465 433 Q568 376 478 337 Q590 382 465 433 M401 404 Q488 475 519 417 Q487 487 401 404 M285 326 Q343 292 372 323 Q332 308 285 326",
+    109,
+    "M455 699 L621 604 Q627 728 740 771 Q596 733 603 628Z M870 705 Q960 523 1120 595 Q945 514 870 705 M1113 582 Q1181 564 1218 869 Q1155 609 1113 582",
   ],
 ];
+function sample(photo?: HTMLImageElement) {
+  const mask = document.createElement("canvas");
+  mask.width = 1280;
+  mask.height = 960;
+  const ctx = mask.getContext("2d")!;
+  if (photo) {
+    ctx.clip(new Path2D(outline));
+    ctx.drawImage(photo, 0, 0, 1280, 960);
+  } else
+    for (const [value, path] of tones) {
+      ctx.fillStyle = "rgb(" + value + ",0,0)";
+      ctx.fill(new Path2D(path));
+    }
+  const data = ctx.getImageData(0, 0, 1280, 960).data;
+  const points = [];
+  for (let y = 65; y < 960; y += 19)
+    for (let x = 360; x < 1160; x += 13) {
+      const k = (1280 * y + x) * 4;
+      if (!data[k + 3]) continue;
+      const value = photo
+        ? 62 + 0.39 * data[k] + 0.46 * data[k + 1] + 0.15 * data[k + 2]
+        : data[k];
+      points.push({
+        x: (x - 360) * 0.395 + 22,
+        y: (y - 65) * 0.39 + 15,
+        value,
+        seed: Math.sin(x * 14.3 + y * 9.7),
+        dx: 0,
+        dy: 0,
+      });
+    }
+  return points;
+}
 export default function Portrait() {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const canvas = ref.current!,
-      ctx = canvas.getContext("2d")!,
-      mask = document.createElement("canvas");
-    mask.width = 960;
-    mask.height = 1000;
-    const m = mask.getContext("2d")!;
-    for (const [v, d] of layers) {
-      m.fillStyle = "rgb(" + v + ",0,0)";
-      m.fill(new Path2D(d));
+      ctx = canvas.getContext("2d")!;
+    let points = sample();
+    const photo = new Image();
+    if (black) {
+      photo.onload = () => {
+        points = sample(photo);
+        reset();
+      };
+      photo.src = black;
     }
-    const data = m.getImageData(0, 0, 960, 1000).data;
-    const dots: { x: number; y: number; v: number; seed: number }[] = [];
-    for (let y = 275; y < 977; y += 10)
-      for (let x = 95; x < 770; x += 7) {
-        const v = data[(960 * y + x) * 4];
-        if (v)
-          dots.push({
-            x: (x - 95) * 0.52,
-            y: (y - 265) * 0.52,
-            v,
-            seed: Math.sin(x * 8 + y * 37),
-          });
-      }
     const atlas = document.createElement("canvas");
-    atlas.width = 200;
-    atlas.height = 20;
+    atlas.width = 220;
+    atlas.height = 24;
     const a = atlas.getContext("2d")!;
-    a.font = "bold 13px monospace";
+    a.font = "bold 17px monospace";
     a.fillStyle = "#64ffda";
-    Array.from("..:-=+*#%@").forEach((c, i) => a.fillText(c, i * 20 + 4, 14));
-    ctx.scale(2, 2);
+    Array.from("··:-=+*#%@").forEach((symbol, i) =>
+      a.fillText(symbol, i * 22 + 5, 17),
+    );
+    ctx.setTransform(2, 0, 0, 2, 0, 0);
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const start = performance.now();
     let frame = 0,
       last = 0,
       visible = false,
-      mx = -500,
-      my = -500;
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)"),
-      start = performance.now();
+      mx = -600,
+      my = -600,
+      pulse = -10,
+      px = 0,
+      py = 0;
     function paint(now: number) {
-      if (!visible) return;
+      if (!visible || document.hidden) return;
       const still = reduced.matches;
       if (!still) frame = requestAnimationFrame(paint);
-      if (!still && last && now - last < 40) return;
+      if (!still && last && now - last < 32) return;
       last = now;
       const t = still ? 0 : (now - start) / 1000,
-        scatter = still ? 0 : Math.max(0, 1 - t / 1.35) ** 3;
+        scatter = still ? 0 : Math.max(0, 1 - t / 1.8) ** 2;
+      const age = t - pulse;
       ctx.clearRect(0, 0, 360, 380);
-      for (const { x, y, v, seed } of dots) {
-        const dx = x - mx,
-          dy = y - my,
-          r = still
-            ? 0
-            : Math.max(0, 1 - Math.sqrt(dx * dx + dy * dy) / 66) ** 2 * 3;
-        const wave = Math.sin(x * 0.059 + y * 0.013 + t * 1.75);
+      for (const p of points) {
+        const { x, y, value, seed } = p;
+        const wx = x - mx,
+          wy = y - my;
+        const force = still
+          ? 0
+          : Math.max(0, 1 - (wx * wx + wy * wy) / 6400) ** 2;
+        const wave =
+          Math.sin(x * 0.071 + y * 0.019 - t * 2.5) +
+          0.5 * Math.sin(y * 0.051 + t * 1.6 + x * 0.018);
+        const ripple =
+          age < 1.25 && age >= 0
+            ? Math.sin((Math.hypot(x - px, y - py) - age * 300) * 0.065) *
+              Math.max(
+                0,
+                1 - Math.abs(Math.hypot(x - px, y - py) - age * 300) / 60,
+              ) *
+              (1 - age / 1.25)
+            : 0;
+        p.dx = still
+          ? 0
+          : p.dx * 0.79 + force * (wx * 0.09 + Math.sin(t * 6 + y * 0.2) * 2);
+        p.dy = still ? 0 : p.dy * 0.79 + force * (wy * 0.11 + wave * 2);
+        const glow = Math.max(
+          0,
+          1 - Math.abs(y - (((t * 80) % 570) - 100) + x * 0.18) / 42,
+        );
+        const glyph = Math.max(
+          0,
+          Math.min(
+            9,
+            Math.floor(
+              (value - 76) / 23 + seed * 0.43 + wave * 0.36 + glow * 0.9,
+            ),
+          ),
+        );
         ctx.globalAlpha = Math.min(
           1,
-          0.22 + v / 320 + wave * 0.09 + seed * 0.07,
+          0.27 + value / 370 + wave * 0.07 + glow * 0.2 + force * 0.24,
         );
         ctx.drawImage(
           atlas,
-          Math.max(0, Math.min(9, Math.floor(v / 29 + seed * 0.85))) * 20,
+          glyph * 22,
           0,
-          20,
-          20,
-          x - 4 + dx * r + scatter * seed * 55,
-          y - 5 + dy * r + wave * 1.65 + scatter * Math.cos(x * y) * 50,
-          10,
-          10,
+          22,
+          24,
+          x - 5.5 + p.dx + scatter * seed * 88 + wave * 1.1,
+          y -
+            6 +
+            p.dy +
+            wave * 2.35 +
+            ripple * 14 +
+            scatter * Math.sin(x * y) * 85,
+          11,
+          12,
         );
       }
     }
     function reset() {
       cancelAnimationFrame(frame);
+      last = 0;
       paint(performance.now());
     }
-    canvas.onpointermove = (e) => {
+    function pointer(e: PointerEvent) {
       const b = canvas.getBoundingClientRect();
       mx = ((e.clientX - b.left) * 360) / b.width;
       my = ((e.clientY - b.top) * 380) / b.height;
-    };
-    canvas.onpointerleave = () => {
-      mx = my = -500;
-    };
-    const obs = new IntersectionObserver(([e]) => {
-      visible = e.isIntersecting;
+      if (e.type === "pointerdown") {
+        px = mx;
+        py = my;
+        pulse = (performance.now() - start) / 1000;
+      }
+    }
+    function release() {
+      mx = my = -600;
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
       reset();
     });
-    obs.observe(canvas);
+    observer.observe(canvas);
+    canvas.onpointerdown = canvas.onpointermove = pointer;
+    canvas.onpointerleave =
+      canvas.onpointercancel =
+      canvas.onpointerup =
+        release;
+    document.addEventListener("visibilitychange", reset);
     reduced.addEventListener("change", reset);
     return () => {
-      obs.disconnect();
+      observer.disconnect();
+      photo.onload = null;
       cancelAnimationFrame(frame);
+      document.removeEventListener("visibilitychange", reset);
       reduced.removeEventListener("change", reset);
     };
   }, []);
-  return <canvas ref={ref} width="720" height="760" aria-hidden="true" />;
+  return <canvas ref={ref} width={720} height={760} aria-hidden="true" />;
 }

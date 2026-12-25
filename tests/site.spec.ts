@@ -104,7 +104,7 @@ test("portrait motion, offscreen pause and social card", async ({ page }) => {
   });
   await page.addStyleTag({
     content:
-      "header,.actions,.minor,#home p{display:none}main{padding:0}#home{height:630px;padding:0}h1{color:#64ffda;font-size:72px}.role{font-size:31px}",
+      "header,.arcade,.actions,.minor,#home p{display:none}main{padding:0}#home{height:630px;padding:0}h1{color:#64ffda;font-size:72px}.role{font-size:31px}",
   });
   await page.waitForTimeout(200);
   await page.evaluate(() => window.scrollTo({top: 0, behavior: "instant"}));
