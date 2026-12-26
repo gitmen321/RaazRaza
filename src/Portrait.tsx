@@ -47,9 +47,10 @@ const tones: [number, string][] = [
 ];
 function sample(photo?: HTMLImageElement) {
   const mask = document.createElement("canvas");
-  mask.width = 1280;
-  mask.height = 960;
+  mask.width = 320;
+  mask.height = 240;
   const ctx = mask.getContext("2d")!;
+  ctx.scale(0.25, 0.25);
   if (photo) {
     ctx.clip(new Path2D(outline));
     ctx.drawImage(photo, 0, 0, 1280, 960);
@@ -58,11 +59,11 @@ function sample(photo?: HTMLImageElement) {
       ctx.fillStyle = "rgb(" + value + ",0,0)";
       ctx.fill(new Path2D(path));
     }
-  const data = ctx.getImageData(0, 0, 1280, 960).data;
+  const data = ctx.getImageData(0, 0, 320, 240).data;
   const points = [];
   for (let y = 65; y < 960; y += 19)
     for (let x = 360; x < 1160; x += 13) {
-      const k = (1280 * y + x) * 4;
+      const k = (320 * (y >> 2) + (x >> 2)) * 4;
       if (!data[k + 3]) continue;
       const value = photo
         ? 62 + 0.39 * data[k] + 0.46 * data[k + 1] + 0.15 * data[k + 2]
@@ -83,7 +84,7 @@ export default function Portrait() {
   useEffect(() => {
     const canvas = ref.current!,
       ctx = canvas.getContext("2d")!;
-    let points = sample();
+    let points: ReturnType<typeof sample> = [];
     const photo = new Image();
     if (black) {
       photo.onload = () => {
@@ -114,7 +115,10 @@ export default function Portrait() {
       py = 0;
     function paint(now: number) {
       if (!visible || document.hidden) return;
-      const still = reduced.matches;
+      if (!points.length) points = sample();
+      const still =
+        reduced.matches ||
+        document.documentElement.classList.contains("game-active");
       if (!still) frame = requestAnimationFrame(paint);
       if (!still && last && now - last < 32) return;
       last = now;
@@ -209,12 +213,14 @@ export default function Portrait() {
       canvas.onpointerup =
         release;
     document.addEventListener("visibilitychange", reset);
+    document.addEventListener("gamechange", reset);
     reduced.addEventListener("change", reset);
     return () => {
       observer.disconnect();
       photo.onload = null;
       cancelAnimationFrame(frame);
       document.removeEventListener("visibilitychange", reset);
+      document.removeEventListener("gamechange", reset);
       reduced.removeEventListener("change", reset);
     };
   }, []);

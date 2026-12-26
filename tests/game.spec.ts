@@ -65,12 +65,19 @@ test("collect all four chips, replay and exit", async ({ page }) => {
       await page.screenshot({ path: "review/about-game.jpg", quality: 90 });
     if (i === 2)
       await page.screenshot({ path: "review/play-projects.jpg", quality: 90 });
-    const delta = target.x - (await position());
-    const key = delta > 0 ? "ArrowRight" : "ArrowLeft";
-    await page.keyboard.down(key);
-    await page.clock.runFor(Math.round((Math.abs(delta) / 375) * 1000));
-    await page.keyboard.up(key);
-    await page.clock.runFor(100);
+    const ledges=await page.locator(".world > g:not(:last-child)").evaluateAll((nodes,y)=>nodes.map(node=>(node as SVGGElement).transform.baseVal[0].matrix).filter(m=>Math.abs(m.f-y)<1).map(m=>m.e),target.y);
+    const from=await position();
+    const dir=Math.sign(target.x-from);
+    const stops=ledges.filter(x=>(x-from)*dir>10&&(target.x-x)*dir>=-1).sort((a,b)=>(a-b)*dir);
+    for(const stop of stops){
+      const distance=stop-await position();
+      const key=distance>0?"ArrowRight":"ArrowLeft";
+      await page.keyboard.down(key);
+      await page.keyboard.press("Space");
+      await page.clock.runFor(Math.round(Math.abs(distance)/375*1000));
+      await page.keyboard.up(key);
+      await page.clock.runFor(1150);
+    }
     await expect(page.getByRole("status")).toContainText(i + 1 + " / 4");
   }
   await expect(page.getByRole("status")).toContainText("4 / 4");
@@ -94,6 +101,30 @@ test("mobile controls and exit", async ({ browser }) => {
   expect(
     (await page.locator(".world > g").last().boundingBox())!.y,
   ).toBeLessThan(initial!.y - 45);
+  const driver = await page.context().newCDPSession(page);
+  const button = await page
+    .getByRole("button", { name: "Move right" })
+    .boundingBox();
+  const touch = { x: button!.x + 18, y: button!.y + 18 };
+  const readX = () =>
+    page
+      .locator(".world > g")
+      .last()
+      .evaluate((g) => (g as SVGGElement).transform.baseVal[0].matrix.e);
+  const from = await readX();
+  await driver.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [touch],
+  });
+  await expect.poll(readX).toBeGreaterThan(from + 55);
+  await driver.send("Input.dispatchTouchEvent", {
+    type: "touchEnd",
+    touchPoints: [],
+  });
+  await page.waitForTimeout(50);
+  const released = await readX();
+  await page.waitForTimeout(120);
+  expect(await readX()).toBe(released);
   await page.getByLabel("Toggle navigation").tap();
   await page.getByRole("link", { name: "Experience", exact: true }).tap();
   await page.getByRole("button", { name: "Resume game" }).tap();
@@ -111,9 +142,11 @@ test("portrait loads and platforms stay clear of content across breakpoints", as
   for (const width of [1440, 1024, 768, 390, 360]) {
     await page.setViewportSize({ width, height: 844 });
     await page.locator("#about").evaluate((s) => s.scrollIntoView());
-    await page
-      .locator(".profile")
-      .evaluate((img: HTMLImageElement) => img.decode());
+    if (width > 900)
+      await page
+        .locator(".profile")
+        .evaluate((img: HTMLImageElement) => img.decode());
+    else await expect(page.locator(".profile")).toHaveCount(0);
     await expect(page.locator(".world")).toHaveAttribute(
       "width",
       String(width),
@@ -141,4 +174,24 @@ test("portrait loads and platforms stay clear of content across breakpoints", as
   await page.getByText("Exit game").click();
   await page.locator("#about").evaluate((s) => s.scrollIntoView());
   await page.screenshot({ path: "review/about.jpg", quality: 92 });
+});
+test("robot falls when both feet clear a section platform", async ({page})=>{
+  await page.clock.install();
+  await page.setViewportSize({width:1366,height:900});
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await page.goto("/");
+  await page.getByText("Game mode").click();
+  await page.clock.pauseAt(new Date(await page.evaluate(()=>Date.now()+500)));
+  const chip=page.locator(".chip").first();
+  const row=await chip.evaluate(el=>(el.parentNode as SVGGElement).transform.baseVal[0].matrix.f);
+  await page.evaluate(y=>window.scrollTo({top:y-290,behavior:"instant"}),row);
+  await page.clock.runFor(100);
+  await page.evaluate(()=>window.dispatchEvent(new Event("scrollend")));
+  const feet=()=>page.locator(".world > g").last().evaluate(el=>(el as SVGGElement).transform.baseVal[0].matrix.f);
+  expect(await feet()).toBe(row);
+  await page.keyboard.down("ArrowRight");
+  await page.clock.runFor(160);
+  await page.keyboard.up("ArrowRight");
+  await page.clock.runFor(180);
+  expect(await feet()).toBeGreaterThan(row+20);
 });

@@ -33,6 +33,29 @@ import { siGithub, siLinkedin } from "simple-icons";
 import "@fontsource/ntr/latin-400.css";
 import { projects, featured, jobs, type Project } from "./data";
 import Portrait from "./Portrait";
+import { useSyncExternalStore } from "react";
+const desktopPhoto = matchMedia("(min-width: 901px)");
+function observeDesktop(callback: () => void) {
+  desktopPhoto.addEventListener("change", callback);
+  return () => desktopPhoto.removeEventListener("change", callback);
+}
+function AboutPortrait() {
+  const desktop = useSyncExternalStore(
+    observeDesktop,
+    () => desktopPhoto.matches,
+  );
+  return desktop ? (
+    <img
+      className="profile"
+      src={portrait}
+      loading="lazy"
+      decoding="async"
+      width="300"
+      height="300"
+      alt="Muhammad Raz outdoors under a blue sky"
+    />
+  ) : null;
+}
 import portrait from "./portrait.webp";
 import Game from "./Game";
 import "./style.css";
@@ -421,15 +444,7 @@ function Home() {
               ))}
             </ul>
           </div>
-          <img
-            className="profile"
-            src={portrait}
-            loading="lazy"
-            decoding="async"
-            width="300"
-            height="300"
-            alt="Muhammad Raz outdoors under a blue sky"
-          />
+          <AboutPortrait />
         </div>
       </section>
       <Experience />

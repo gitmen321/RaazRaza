@@ -9,13 +9,13 @@ import {
 import { featured } from "./data";
 import "./game.css";
 
-type Ledge = { x: number; y: number; chip?: number; bridge?: boolean };
+type Ledge = { x: number; y: number; halfWidth: number; chip?: number; bridge?: boolean };
 function layout() {
   const main = document.querySelector("main")!;
   const width = document.documentElement.clientWidth;
   const gutter = main.getBoundingClientRect().left;
   const edge = Math.round(Math.min(85, gutter / 2));
-  const scale = Math.min(1, (gutter - 4) / 30);
+  const scale = Math.min(1, Math.max(0.72, (gutter - 4) / 30));
   const half = Math.min(36, edge - 3);
   const ledges: Ledge[] = [];
   const targets: Ledge[] = [];
@@ -40,6 +40,7 @@ function layout() {
         x: Math.round(edge + (n * (width - 2 * edge)) / count),
         y,
         bridge: true,
+        halfWidth: n === 0 || n === count ? half : 34,
       };
       if (index < 4 && n === (index % 2 ? 1 : count - 1)) {
         p.chip = index;
@@ -61,7 +62,7 @@ function layout() {
       const y = Math.round(previous + ((stop - previous) * i) / steps);
       const offset = Math.min(18, edge - half - 2) * (i % 2 ? 1 : -1);
       for (const x of [edge + offset, width - edge - offset])
-        ledges.push({ x, y });
+        ledges.push({ x, y, halfWidth: half });
     }
     previous = stop;
   }
@@ -80,6 +81,15 @@ const keys = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space"];
 export default function Game() {
   const [active, setActive] = useState(false),
     [round, restart] = useState(0);
+  useEffect(() => {
+    if (!active) return;
+    document.documentElement.classList.add("game-active");
+    document.dispatchEvent(new Event("gamechange"));
+    return () => {
+      document.documentElement.classList.remove("game-active");
+      document.dispatchEvent(new Event("gamechange"));
+    };
+  }, [active]);
   const toggle = useRef<HTMLButtonElement>(null);
   function close() {
     setActive(false);
@@ -131,8 +141,8 @@ function Level({ replay }: { replay: () => void }) {
     const el = board.current!,
       sprite = bot.current!,
       pressed = held.current;
-    const { width, ledges, targets, edge, scale, bridges } = world;
-    let hop = 0;
+    const { width, ledges, targets, edge, scale } = world;
+    let jumpGrace = 0;
     let x = 64,
       y = 190,
       dy = 0,
@@ -143,7 +153,7 @@ function Level({ replay }: { replay: () => void }) {
     const draw = () =>
       sprite.setAttribute(
         "transform",
-        `translate(${x} ${y - hop}) scale(${dir * scale} ${scale})`,
+        `translate(${x} ${y}) scale(${dir * scale} ${scale})`,
       );
     function landNearby() {
       const goal = scrollY + Math.min(innerHeight * 0.46, 290);
@@ -151,7 +161,6 @@ function Level({ replay }: { replay: () => void }) {
         Math.abs(p.y - goal) + Math.abs(x - p.x) * 0.25;
       const near = ledges.reduce((a, b) => (distance(a) < distance(b) ? a : b));
       x = near.bridge ? (x < width / 2 ? edge : width - edge) : near.x;
-      hop = 0;
       y = near.y;
       dy = 0;
       standing = true;
@@ -170,61 +179,37 @@ function Level({ replay }: { replay: () => void }) {
         Number(pressed.has("ArrowRight")) - Number(pressed.has("ArrowLeft"));
       if (move) dir = move;
       let old = y;
-      const onBridge = standing && bridges.includes(y);
-      const atSide = x <= edge + 18 || x >= width - edge - 18;
-      // A crossing is a series of short hops. Keep the entire arc in the
-      // section gap, including the sprite's head on narrow screens.
-      if (onBridge && (move || !atSide)) {
-        x = Math.max(edge, Math.min(width - edge, x + move * 375 * dt));
-        const count = Math.ceil((width - 2 * edge) / 132);
-        const step = (width - 2 * edge) / Math.max(count, 3);
-        hop =
-          Math.abs(Math.sin((Math.PI * (x - edge)) / step)) *
-          (width < 701 ? 8 : 19);
-        if (!move) hop = 0;
-        draw();
-      } else {
-        hop = 0;
-        if (onBridge) {
-          x = x < width / 2 ? edge : width - edge;
-          draw();
+      x = Math.max(
+        12 * scale,
+        Math.min(width - 12 * scale, x + move * 375 * dt),
+      );
+      jumpGrace = standing ? 0.09 : Math.max(0, jumpGrace - dt);
+      if (jump.current && jumpGrace > 0) {
+        dy = -790;
+        jumpGrace = 0;
+      } else if (drop.current && standing) {
+        old = y += 8;
+        dy = 120;
+        jumpGrace = 0;
+      }
+      dy += 1500 * dt;
+      y += dy * dt;
+      standing = false;
+      if (dy >= 0) {
+        let floor = world.height - 35;
+        for (const p of ledges) {
+          if (old > p.y || y < p.y) continue;
+          if (Math.abs(x - p.x) < p.halfWidth + 10 * scale)
+            floor = Math.min(floor, p.y);
         }
-        if (standing && jump.current) dy = -790;
-        else if (standing && drop.current) {
-          y += 10;
-          old = y;
-          dy = 100;
-        }
-        const left = x < width / 2;
-        const limit = Math.min(28, Math.max(0, edge - 16 * scale - 2));
-        const center = left ? edge : width - edge;
-        x = Math.min(
-          center + limit,
-          Math.max(center - limit, x + move * 375 * dt),
-        );
-        dy += 1500 * dt;
-        y += dy * dt;
-        standing = false;
-        if (dy >= 0) {
-          let floor = world.height - 35;
-          for (const p of ledges) {
-            if (
-              old <= p.y &&
-              y >= p.y &&
-              Math.abs(x - p.x) <= Math.max(49, limit + 19)
-            )
-              floor = Math.min(floor, p.y);
-          }
-          if (y >= floor) {
-            standing = true;
-            y = floor;
-            dy = 0;
-            if (bridges.includes(y)) x = center;
-          }
+        if (y >= floor) {
+          y = floor;
+          dy = 0;
+          standing = true;
         }
       }
       jump.current = drop.current = false;
-      if (y !== old || move) {
+      if (y !== old || move || drop.current) {
         const top = Math.min(180, innerHeight * 0.32),
           bottom = innerHeight - Math.min(140, innerHeight * 0.27);
         const screen = y - window.scrollY;
@@ -332,10 +317,10 @@ function Level({ replay }: { replay: () => void }) {
         height={world.height}
         aria-hidden="true"
       >
-        {world.ledges.map(({ x, y, chip, bridge }, i) => (
+        {world.ledges.map(({ x, y, chip, halfWidth }, i) => (
           <g key={i} transform={"translate(" + x + " " + y + ")"}>
             <g
-              transform={`scale(${bridge && x > world.edge && x < world.width - world.edge ? 0.85 : world.half / 40} 1)`}
+              transform={`scale(${halfWidth / 40} 1)`}
             >
               <path d="M-40 0H40L36 6H-36Z" fill="#183859" />
               <path d="M-40 0H40" stroke="#51c6b9" strokeWidth="2" />
@@ -396,7 +381,7 @@ function Level({ replay }: { replay: () => void }) {
           ))}
         </div>
       )}
-      <div id="instructions">← → cross · ↑ jump · ↓ drop · Esc exit</div>
+      <div id="instructions">← → move · ↑ jump · ↓ drop · Esc exit</div>
     </div>
   );
 }
