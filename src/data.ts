@@ -20,12 +20,15 @@ export type Project = {
   diagram?: string[];
   links: Record<string, string>;
   caseStudy?: string;
+  cardProblem?: string;
+  cardDecision?: string;
+  cardEvidence?: string;
 };
 export const projects: Project[] = [
   {
     slug: "station-command",
     title: "Station Command",
-    featuredRank: 1,
+    featuredRank: 4,
     status: "Deployed client work · Private source",
     category: ["Client Work", "Backend", "Full-Stack"],
     tech: [
@@ -37,10 +40,14 @@ export const projects: Project[] = [
       "React",
       "TypeScript",
       "RLS/RBAC",
+      "AWS Rekognition",
     ],
     summary:
       "Sales and inventory sync for two fuel stations running different back-office systems.",
     caseStudy: "Recovering a stalled import without duplicating sales",
+    cardProblem: "Two vendor systems left staff repeating fuel-station work.",
+    cardDecision: "SQLite buffering, checkpoints and idempotent upserts make stalled imports recoverable.",
+    cardEvidence: "1,700+ daily transactions at one station; six years of history backfilled.",
     problem:
       "Staff were entering sales and inventory twice. Two stations used different vendor systems, and a stalled import left the operations dashboard behind the till.",
     implementation:
@@ -59,8 +66,8 @@ export const projects: Project[] = [
       "I enforced permissions in PostgreSQL as well as the dashboard, so a different client cannot bypass role restrictions.",
     ],
     evidence: [
-      "One deployment handled 1,700+ transactions a day and backfilled six years of history.",
-      "Row-level security covered 30+ tables. The application supported a team of roughly 15.",
+      "One station processed 1,700+ daily transactions; I backfilled six years of history.",
+      "Role-based workflows served roughly 15 staff, with RLS across 30+ tables. Attendance used AWS Rekognition Face Liveness and face recognition; daily reports used WhatsApp.",
     ],
     limitations: [
       "The volume describes one station. Client records and source remain private.",
@@ -70,15 +77,17 @@ export const projects: Project[] = [
   {
     slug: "merrycircle",
     title: "MerryCircle",
-    featuredRank: 2,
-    status: "Live pilot · Personal commercial product · In development",
-    confidentiality: "Source private",
+    featuredRank: 1,
+    status: "Live · In development · Public code",
     category: ["Backend", "Full-Stack", "In Progress"],
     summary:
       "Discover small gatherings, reserve a seat and join an optional private gift exchange.",
     image: "/landing.jpg",
     imageAlt: "MerryCircle public landing page with a Find a gathering action",
     caseStudy: "What happens when two people book the last seat?",
+    cardProblem: "Concurrent guests can race for the last seat or retry a booking.",
+    cardDecision: "Row locks protect capacity; scoped idempotency replays the same request safely.",
+    cardEvidence: "Public backend code and a live guest app; dated test results in the case study.",
     tech: [
       "Python 3.12",
       "FastAPI",
@@ -99,35 +108,45 @@ export const projects: Project[] = [
       "Two guests can see the same last seat. A slow connection can also make one guest submit twice. The booking result has to stay consistent across both situations.",
     implementation:
       "I built a mobile-first booking product with discovery, invitations, check-ins and organizer tools. A separate review interface supports moderation and audits. The FastAPI modular monolith separates routes, business rules, authorization and storage. A worker processes durable jobs.",
-    diagram: ["React client", "FastAPI", "PostgreSQL", "Jobs worker"],
+    diagram: ["Guest / organizer / admin React", "FastAPI", "PostgreSQL", "Optional Redis", "Media / worker"],
     engineeringDecisions: [
       "I lock the event row in a consistent order for holds, checkout and cancellations. Competing changes wait for the transaction, then use the updated capacity.",
       "I scope idempotency keys to actor and operation, with a canonical request fingerprint. An identical retry replays the result. A changed payload conflicts. The mutation and job commit together.",
       "Discovery uses keyset pagination, ordered indexes and batched projections. In the tested Redis design, only first-page IDs and metadata are cached. PostgreSQL rechecks eligibility and seat counts. TTL and LRU bound storage. Commit-aware invalidation and epochs reject stale fills.",
       "Redis Lua token buckets smooth bursts in tests. PostgreSQL keeps authoritative fixed-window counters so a Redis outage cannot reset a budget. PostgreSQL jobs use deduplication, leases and retry backoff to recover after worker interruptions.",
-      "I separated web and review cookies, hashed opaque session tokens and used Argon2id for passwords. Origin and CSRF checks, scoped permissions, bounded requests, signed uploads, private no-store responses and filtered logs protect user data.",
+      "I verify Google ID tokens with a one-use nonce and explicit account linking. Hashed opaque sessions, separate admin MFA, origin and CSRF checks, and scoped access protect account actions.",
     ],
     evidence: [
+      "The public backend implements row-locked booking holds and scoped idempotent request replay.",
       "25 December 2026 — 92 unit/static and 46 cloud integration tests passed. One optional live Cloudinary test was skipped. Redis checks covered expiry, eviction, simultaneous token use and stale fills.",
       "A discovery smoke run returned zero errors across 12 requests at concurrency 3. This does not establish capacity.",
     ],
     limitations: [
       "Redis was implemented and tested but remained undeployed on 25 December. A 50-active-user exercise is pending.",
       "Payments, refunds and organizer review are simulated. No payment collection, KYC or automated email/SMS.",
+      "Public source currently documents Cloudinary. The proposed S3 migration and deployment state need confirmation before being described as live.",
+      "The latest public server CI run on 31 December 2026 failed; a prior same-day run passed. The dated test counts do not describe the latest revision.",
     ],
-    links: { "Live demo": "https://merrycircle-frontend.vercel.app/" },
+    links: {
+      Live: "https://merrycircle-frontend.vercel.app/",
+      "Backend GitHub": "https://github.com/gitmen321/merrycircle-server",
+      "Frontend GitHub": "https://github.com/gitmen321/merrycircle-frontend",
+    },
   },
   {
     slug: "tailor-assistant",
     title: "Tailor AI Assistant",
-    featuredRank: 3,
+    featuredRank: 2,
     status: "Personal project · Public demo & code",
     category: ["AI", "Full-Stack"],
     summary:
-      "Malayalam voice guidance grounded in my mother’s sewing-machine reference.",
+      "Machine-specific tailoring guidance in Malayalam, inspired by helping my mother.",
     image: "/tailor.jpg",
     imageAlt: "Tailor Assistant public sign-in page for machine-specific chat",
     caseStudy: "Keeping sewing advice specific to one machine",
+    cardProblem: "Generic sewing advice can point to the wrong machine control.",
+    cardDecision: "Exact brand/model filtering comes before vector retrieval, with uncertainty flags.",
+    cardEvidence: "Public code and a sign-in protected live PWA.",
     tech: [
       "React PWA",
       "Supabase Edge Functions (Deno)",
@@ -153,19 +172,22 @@ export const projects: Project[] = [
       "The guide is compiled independently. Mocked tests do not measure retrieval accuracy.",
     ],
     links: {
-      "Demo · sign-in required": "https://tailoraichatbot.vercel.app/",
+      "Live · sign-in required": "https://tailoraichatbot.vercel.app/",
       GitHub: "https://github.com/gitmen321/tailor_ai_chatbot",
     },
   },
   {
     slug: "procurement-intelligence",
     title: "Procurement Intelligence Engine",
-    featuredRank: 4,
-    status: "Client prototype · Evaluated, not live",
+    featuredRank: 3,
+    status: "Evaluated client prototype · Private source",
     category: ["Client Work", "AI", "Backend"],
     summary:
       "Purchasing recommendations based on historical sales, with a manager making the final call.",
     caseStudy: "Separating purchase calculations from AI explanations",
+    cardProblem: "Managers need purchasing calculations they can inspect before acting.",
+    cardDecision: "Python determines quantities and price thresholds; the LLM explains them.",
+    cardEvidence: "893,437 historical sales rows evaluated; 2,350 purchases replayed.",
     tech: [
       "Python",
       "FastAPI",
@@ -177,7 +199,7 @@ export const projects: Project[] = [
     problem:
       "A Saudi business needed to review whether to buy stock, how much to order and at what price. Managers needed to understand the arithmetic behind each recommendation.",
     implementation:
-      "For Rozana, I built 15+ FastAPI endpoints and a seven-node LangGraph workflow. I used historical purchases to check how the rules behaved.",
+      "I built 15+ FastAPI endpoints and a seven-node LangGraph workflow. I used historical purchases to evaluate the rules.",
     diagram: [
       "Sales history",
       "Python rules",
@@ -217,7 +239,7 @@ export const projects: Project[] = [
       "Wallet, referral and reward APIs that keep related balances consistent.",
     problem: "A partial referral write can leave two balances out of sync.",
     implementation:
-      "I built Express endpoints with rotating JWT refresh tokens, role checks, audit logs, Redis caching and rate limits.",
+      "I built Express rewards, wallet and referral endpoints with an auditable transactional ledger, rotating JWT refresh tokens, role checks, Redis caching and rate limits.",
     engineeringDecisions: [
       "MongoDB transactions roll back related balance and referral changes together.",
     ],
@@ -228,13 +250,12 @@ export const projects: Project[] = [
     links: {
       GitHub: "https://github.com/gitmen321/rzv_backend",
       "API docs": "https://rzv-backend.onrender.com/api-docs",
-      "Frontend demo": "https://rzv-frontend.vercel.app/",
     },
   },
   {
     slug: "tally-mcp",
     title: "Tally MCP Migration & AI Assistant",
-    status: "Confidential client work",
+    status: "Client integration · Private source",
     category: ["Client Work", "Backend", "AI"],
     tech: ["Node.js", "MCP", "TallyPrime", "HTTP/XML", "Cloudflare Tunnel"],
     summary: "Scoped tools for an AI assistant to query local accounting data.",
@@ -276,12 +297,12 @@ export const projects: Project[] = [
       "Integration tests cover credit, slot and lead contention plus start and settlement replay.",
     ],
     limitations: ["Fake dialler. Zero real calls."],
-    links: { GitHub: "https://github.com/gitmen321/Rana_AI_task" },
+    links: { GitHub: "https://github.com/gitmen321/Rana_AI_task/tree/main/safe-campaign-dialler" },
   },
   {
     slug: "taskflow",
     title: "TaskFlow Backend",
-    status: "In progress · Unfinished foundation",
+    status: "In progress / prototype · Public code",
     category: ["Backend", "In Progress"],
     tech: ["NestJS", "Prisma", "PostgreSQL", "BullMQ / Redis"],
     summary: "A backend foundation for team accounts and task dependencies.",
@@ -314,6 +335,24 @@ export const projects: Project[] = [
     limitations: ["English translation is unimplemented."],
     links: { GitHub: "https://github.com/gitmen321/speechtotext" },
   },
+  {
+    slug: "request-a-quote",
+    title: "Request a Quote",
+    status: "Engineering work sample · Public code",
+    category: ["Backend", "Full-Stack"],
+    tech: ["Next.js", "TypeScript", "Express", "Prisma", "PostgreSQL", "Vitest", "Docker"],
+    summary: "Service requests and quotes with authenticated browsing, category filters and cursor pages.",
+    problem: "A service marketplace needs requests and quotes that stay attributable and easy to browse as the list grows.",
+    implementation: "I built a Next.js interface and an Express API organized into controllers, services and repositories. PostgreSQL stores users, requests and quotes through Prisma.",
+    diagram: ["Next.js", "Express API", "Prisma", "PostgreSQL"],
+    engineeringDecisions: [
+      "JWT authentication protects request and quote actions. Zod validates payloads, and a unique request/provider constraint prevents duplicate quotes.",
+      "The listing uses a created-at and ID cursor with category indexes and quote counts. The current rate limiter is process-local, which would need a shared store for multiple API instances.",
+    ],
+    evidence: ["The public repository includes Docker backend packaging, Vitest/Supertest integration tests and CI. This is a completed work sample, not a production deployment."],
+    limitations: ["No public live deployment is documented. The frontend holds its JWT in tab session storage without refresh."],
+    links: { GitHub: "https://github.com/gitmen321/request-a-quote", "Architecture walkthrough": "https://www.loom.com/share/9946c264e3434871aa56540eca994af8" },
+  },
   ...["FleetManager Driver", "E-commerce application"].map((title, i) => ({
     title,
     slug: i ? "e-commerce" : "fleetmanager-driver",
@@ -323,9 +362,10 @@ export const projects: Project[] = [
     summary: i
       ? "Flutter storefront features and REST API integration."
       : "Flutter driver app features and integration troubleshooting.",
-    problem: "The mobile client needed to stay in sync with backend services.",
-    implementation:
-      "I contributed Flutter features, connected REST APIs and diagnosed integration issues with the team.",
+    problem: i ? "A storefront app needed a usable mobile shopping flow backed by service data." : "Drivers needed a mobile interface that could exchange fleet data with backend services.",
+    implementation: i
+      ? "As part of the White Matrix team, I contributed Flutter storefront UI work and REST API integration. Individual feature ownership and release outcomes are not documented publicly."
+      : "As part of the White Matrix team, I contributed Flutter driver app features, integrated REST APIs and helped diagnose mobile-to-service issues.",
     engineeringDecisions: [],
     evidence: [
       "Mobile Application Developer at White Matrix Software Solutions, September 2024 – June 2025.",
@@ -336,7 +376,7 @@ export const projects: Project[] = [
     links: {},
   })),
 ];
-export const featured = projects.filter((p) => p.featuredRank);
+export const featured = projects.filter((p) => p.featuredRank).sort((a, b) => a.featuredRank! - b.featuredRank!);
 export const jobs = [
   {
     company: "Emilda & Co",
@@ -358,6 +398,6 @@ export const jobs = [
       "Developed Flutter features for FleetManager Driver and an e-commerce app, integrated REST APIs and diagnosed client issues.",
       "Worked with the team on releases using Git, Agile practices and CI/CD.",
     ],
-    work: [9, 10],
+    work: [10, 11],
   },
 ];

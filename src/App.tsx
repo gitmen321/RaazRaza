@@ -20,8 +20,6 @@ import {
   X,
   Folder,
   ExternalLink,
-  ChevronLeft,
-  ChevronRight,
   MapPin,
   Database,
   Server,
@@ -74,11 +72,11 @@ const sections = [
 ];
 const id = (s: string) => s.toLowerCase().replace(" ", "-");
 function Resume({ short = false }) {
-  return import.meta.env.RESUME ? (
-    <a download href="/resume/Muhammad_Raz_Master_Resume.pdf">
+  return (
+    <a href="/resume/Muhammad_Raz_Master_Resume.pdf" download>
       {short ? "Resume" : "Download résumé"} ↓
     </a>
-  ) : null;
+  );
 }
 function Brand({ linked = false }) {
   return (
@@ -293,7 +291,7 @@ function Visual({ p }: { p: Project }) {
     <Diagram p={p} />
   );
 }
-function Links({ p, icons = false }: { p: Project; icons?: boolean }) {
+function Links({ p }: { p: Project }) {
   return (
     <div className="links">
       {Object.entries(p.links).map(([label, url]) => (
@@ -304,71 +302,29 @@ function Links({ p, icons = false }: { p: Project; icons?: boolean }) {
           href={url}
           {...external}
         >
-          {label === "GitHub" ? <Brand /> : <ExternalLink size={18} />}
-          {!icons && label}
+          {label.includes("GitHub") ? <Brand /> : <ExternalLink size={18} />}
+          {label}
         </a>
       ))}
-      {!icons && p.confidentiality}
+      {p.confidentiality}
     </div>
   );
 }
-function Carousel() {
-  const [i, set] = useState(0),
-    p = featured[i],
-    touch = useRef(0);
-  function move(n: number) {
-    set((i + n + 4) % 4);
-  }
-  return (
-    <div
-      role="region"
-      aria-label="Featured projects"
-      aria-roledescription="carousel"
-      onKeyDown={(e) => {
-        if (e.key === "ArrowRight") move(1);
-        if (e.key === "ArrowLeft") move(-1);
-      }}
-    >
-      <div
-        className="stage"
-        onTouchStart={(e) => (touch.current = e.touches[0].clientX)}
-        onTouchEnd={(e) => {
-          const dx = e.changedTouches[0].clientX - touch.current;
-          if (Math.abs(dx) > 50) move(dx < 0 ? 1 : -1);
-        }}
-      >
-        <div className="slide" key={i}>
-          <Visual p={p} />
-          <div className="caption" aria-live="polite">
-            <small>{p.status}</small>
-            <h3>{p.title}</h3>
-            <p>{p.summary}</p>
-            <small>{p.tech.slice(0, 3).join(" · ")}</small>
-            <div className="links">
-              <Link to={path(p)}>Read case study →</Link>
-              <Links p={p} icons />
-            </div>
-          </div>
-        </div>
-        <button aria-label="Previous project" onClick={() => move(-1)}>
-          <ChevronLeft />
-        </button>
-        <button aria-label="Next project" onClick={() => move(1)}>
-          <ChevronRight />
-        </button>
+function FeaturedProjects() {
+  return <div className="featured-grid">
+    {featured.map((p) => <article className="featured-card" key={p.slug}>
+      <Visual p={p} />
+      <div className="featured-copy">
+        <small>{p.status}</small>
+        <h3><Link to={path(p)}>{p.title}</Link></h3>
+        <p><strong>Problem:</strong> {p.cardProblem ?? p.problem}</p>
+        <p><strong>Engineering:</strong> {p.cardDecision ?? p.engineeringDecisions[0]}</p>
+        <p><strong>Evidence:</strong> {p.cardEvidence ?? p.evidence[0]}</p>
+        <small>{p.tech.slice(0, 5).join(" · ")}</small>
+        <div className="links"><Link to={path(p)}>Read case study →</Link><Links p={p} /></div>
       </div>
-      <div className="dots">
-        {featured.map((q, n) => (
-          <button
-            key={n}
-            aria-label={"Show " + q.title}
-            aria-pressed={n === i}
-            onClick={() => set(n)}
-          />
-        ))}
-      </div>
-    </div>
-  );
+    </article>)}
+  </div>;
 }
 function Grid({ items }: { items: Project[] }) {
   return (
@@ -377,7 +333,7 @@ function Grid({ items }: { items: Project[] }) {
         <article key={p.slug}>
           <div className="row">
             <Folder size={32} />
-            <Links p={p} icons />
+            <Link to={path(p)} aria-label={"Read " + p.title + " case study"}><ExternalLink size={18} /></Link>
           </div>
           <h3>
             <Link to={path(p)}>{p.title}</Link>
@@ -385,6 +341,7 @@ function Grid({ items }: { items: Project[] }) {
           <p>{p.summary}</p>
           <span>{p.status}</span>
           <small>{p.tech.slice(0, 4).join(" · ")}</small>
+          <Links p={p} />
         </article>
       ))}
     </div>
@@ -401,22 +358,20 @@ function Home() {
             hey, i'm <em>raz.</em>
             <i />
           </h1>
-          <div className="role">Backend-focused software engineer</div>
+          <div className="role">Muhammad Raz · Backend &amp; Full-Stack Software Engineer</div>
           <p>
-            I build reliable APIs, data integrations and full-stack products. My
-            work spans deployed fuel-station software, transactional booking
-            systems, and practical AI tools using Python, Node.js and
-            PostgreSQL.
+            I build reliable APIs, data-intensive systems and full-stack products using Python, FastAPI, Node.js, TypeScript and PostgreSQL. My work spans client-facing engineering, transactional systems and applied AI.
           </p>
+          <p className="experience-line">2+ years of hands-on engineering, including freelance client projects · 21 months in formal roles</p>
+          <ul className="hero-evidence"><li><strong>1,700+</strong> daily fuel transactions at one station</li><li><strong>893,437</strong> historical sales rows in a procurement evaluation</li><li>Race-safe booking and idempotent requests in MerryCircle</li></ul>
           <div className="actions">
-            <a className="cta" href={mail}>
-              <Mail size={20} />
-              Say hello
-            </a>
-            <Link to="/#projects">View my work →</Link>
+            <Link className="cta" to="/#projects">View projects →</Link>
+            <Resume short />
+            <a href={git} {...external}>GitHub</a>
+            <a href={mail}>Contact</a>
           </div>
           <div className="minor">
-            <MapPin size={15} /> India <Resume />
+            <MapPin size={15} /> India · Open to India and UAE roles with visa sponsorship <a href={linkedin} {...external}>LinkedIn</a>
           </div>
         </div>
       </section>
@@ -425,24 +380,16 @@ function Home() {
         <div className="about">
           <div>
             <p>
-              I’m <strong>Muhammad Raz</strong>, a software engineer based in
-              India. I started with Flutter and now build APIs, data
-              integrations and full-stack products. At <em>Emilda &amp; Co</em>,
-              I connected fuel-station systems to live operations dashboards.
+              I turn messy business workflows into dependable software. At <em>Emilda &amp; Co</em>, I worked with stakeholders from requirements through deployment, building data integrations, APIs and tools that teams use in daily operations. My freelance work adds hands-on product experience outside formal roles.
             </p>
-            <p>Here are a few tools I work with:</p>
-            <ul className="skills">
-              {[
-                "Python",
-                "TypeScript",
-                "FastAPI",
-                "Node.js",
-                "PostgreSQL",
-                "React",
-              ].map((s) => (
-                <li key={s}>{s}</li>
-              ))}
-            </ul>
+            <div className="skill-groups">{[
+              ["Languages", "Python, TypeScript, JavaScript, Dart"],
+              ["Backend", "FastAPI, Node.js, Express, NestJS, REST APIs, SQLAlchemy, Prisma"],
+              ["Data", "PostgreSQL, MongoDB, Redis, SQLite, Supabase, pgvector"],
+              ["Frontend / mobile", "React, Next.js, Flutter, Tailwind"],
+              ["Cloud / engineering", "AWS S3, EC2, Rekognition, Docker, GitHub Actions, Alembic, testing, OpenAPI, Git"],
+              ["Applied AI", "LLM APIs, RAG, LangGraph, LangSmith, MCP"],
+            ].map(([label, value]) => <p key={label}><strong>{label}:</strong> {value}</p>)}</div>
           </div>
           <AboutPortrait />
         </div>
@@ -453,8 +400,9 @@ function Home() {
           <Heading>projects</Heading>
           <Link to="/projects">View all projects →</Link>
         </div>
-        <Carousel />
-        <Grid items={projects.slice(4, 9)} />
+        <FeaturedProjects />
+        <h3 className="more-projects-heading">More engineering work</h3>
+        <Grid items={projects.filter((p) => !p.featuredRank && p.slug !== "taskflow").slice(0, 4)} />
       </section>
       <section id="case-studies">
         <Heading>case studies</Heading>
@@ -475,8 +423,7 @@ function Home() {
         <Heading>contact</Heading>
         <h3>Let’s build something useful.</h3>
         <p>
-          I’m interested in backend, full-stack and software engineering
-          opportunities.
+          I’m based in India and open to backend, full-stack, SWE/SDE, FDE and applied AI roles in India or the UAE. UAE roles require employment visa sponsorship.
         </p>
         <div className="links">
           <a href={mail}>raazraz621@gmail.com</a>
@@ -496,7 +443,7 @@ function Index() {
   const [filter, set] = useState("All"),
     items = projects.filter(
       (p) => filter === "All" || p.category.includes(filter),
-    );
+    ).sort((a, b) => (a.slug === "taskflow" ? 100 : a.featuredRank ?? 20) - (b.slug === "taskflow" ? 100 : b.featuredRank ?? 20));
   return (
     <section>
       <Link to="/#projects">← Back home</Link>
@@ -567,8 +514,12 @@ function Detail() {
           </ul>
         </>
       )}
-      <Heading>evidence &amp; limitations</Heading>
-      {[...p.evidence, ...p.limitations].map((t) => (
+      <Heading>testing &amp; evidence</Heading>
+      {p.evidence.map((t) => (
+        <p key={t}>{t}</p>
+      ))}
+      <Heading>status &amp; tradeoffs</Heading>
+      {p.limitations.map((t) => (
         <p key={t}>{t}</p>
       ))}
       <Heading>stack</Heading>
@@ -619,13 +570,13 @@ function App() {
   const p = projects.find((p) => path(p) === pathname);
   const title =
     loc.pathname === "/"
-      ? "Muhammad Raz | Backend-Focused Software Engineer"
+      ? "Muhammad Raz | Backend & Full-Stack Software Engineer"
       : (p?.title ??
           (pathname === "/projects" ? "All projects" : "Page not found")) +
         " | Muhammad Raz";
   const description = p
     ? p.status + " · " + p.summary
-    : "Muhammad Raz builds backend APIs, data integrations, full-stack products and applied AI systems in India.";
+    : pathname === "/projects" ? "Explore Muhammad Raz's backend, full-stack, mobile and applied AI engineering projects." : "Muhammad Raz builds reliable APIs, data-intensive systems and full-stack products in India.";
   useLayoutEffect(() => {
     document.title = title;
     for (const [key, value] of Object.entries({

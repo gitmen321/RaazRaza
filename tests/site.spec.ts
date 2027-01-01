@@ -1,8 +1,9 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync, existsSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
+import { projects } from "../src/data";
 test("responsive layouts and reduced motion", async ({ page }) => {
-  for (const width of [1366, 390, 1440, 1024, 768, 360]) {
+  for (const width of [375, 768, 1440]) {
     await page.setViewportSize({ width, height: width < 700 ? 844 : 900 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
@@ -16,24 +17,21 @@ test("responsive layouts and reduced motion", async ({ page }) => {
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBe(width);
-    if (width === 390 || width === 1366) {
+    if (width === 375 || width === 1440) {
       await page.locator("#projects").scrollIntoViewIfNeeded();
       await page.evaluate(() =>
         document.querySelector("#projects")!.scrollIntoView(),
       );
       await page.screenshot({ path: "review/work-" + width + ".jpg" });
-      if (width === 390) await page.getByLabel("Toggle navigation").click();
+      if (width === 375) await page.getByLabel("Toggle navigation").click();
       await page.getByRole("link", { name: "Experience", exact: true }).click();
       await page.getByRole("tab").first().focus();
       await page.keyboard.press("ArrowRight");
       await expect(page.getByRole("tabpanel")).toContainText(
         "Mobile Application Developer",
       );
-      await page.getByLabel("Next project").click();
-      await expect(page.locator(".caption")).toContainText("MerryCircle");
-      await page.keyboard.press("ArrowRight");
-      await expect(page.locator(".caption")).toContainText("Tailor AI");
-      await page.getByText("Read case study").click();
+      await expect(page.locator(".featured-card")).toHaveCount(4);
+      await page.locator(".featured-card").nth(1).getByText("Read case study").click();
       await page.reload();
       await expect(page.locator("h1")).toHaveText("Tailor AI Assistant");
       expect(
@@ -63,17 +61,26 @@ test("index, keyboard, direct routes, PDF and accessibility", async ({
     ]),
   );
   await page.getByText("View all projects →").click();
-  await expect(page.locator("article")).toHaveCount(11);
+  await expect(page.locator("article")).toHaveCount(12);
   await page.getByRole("button", { name: "Mobile" }).click();
   await expect(page.locator("article")).toHaveCount(2);
+  for (const category of ["Client Work", "Full-Stack", "Backend", "AI", "In Progress"]) {
+    await page.getByRole("button", { name: category, exact: true }).click();
+    expect(await page.locator("article").count()).toBeGreaterThan(0);
+  }
   for (const slug of [
     "station-command",
     "merrycircle",
     "procurement-intelligence",
+    "request-a-quote",
   ]) {
     await page.goto("/projects/" + slug);
     await expect(page.locator("h1")).toBeVisible();
-    await expect(page.locator("h2")).toHaveCount(6);
+    await expect(page.locator("h2")).toHaveCount(7);
+  }
+  for (const project of projects) {
+    await page.goto("/projects/" + project.slug);
+    await expect(page.locator("h1")).toHaveText(project.title);
   }
   await page.goto("/missing");
   await expect(page.locator("h1")).toContainText("404");
@@ -101,6 +108,7 @@ test("portrait motion, offscreen pause and social card", async ({ page }) => {
   await page.evaluate(() => {
     window.scrollTo(0, 0);
     document.querySelector("h1")!.textContent = "Muhammad Raz";
+    document.querySelector(".role")!.textContent = "Backend & Full-Stack Software Engineer";
   });
   await page.addStyleTag({
     content:

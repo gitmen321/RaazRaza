@@ -1,6 +1,6 @@
 import { projects } from "../src/data.ts";
 import { readFileSync, writeFileSync, mkdirSync, readdirSync } from "node:fs";
-const origin = process.env.SITE_URL ? new URL(process.env.SITE_URL).origin : "";
+const origin = new URL(process.env.SITE_URL || "https://raaz-raza.vercel.app/").origin;
 const font = readdirSync("dist/assets").find((name) => name.endsWith(".woff2"));
 const html = readFileSync("dist/index.html", "utf8").replace(
   "</head>",
@@ -21,10 +21,10 @@ for (const [i, route] of routes.entries()) {
     ? p.title + " | Muhammad Raz"
     : i
       ? "All projects | Muhammad Raz"
-      : "Muhammad Raz | Backend-Focused Software Engineer";
+      : "Muhammad Raz | Backend & Full-Stack Software Engineer";
   const desc = p
     ? p.status + " · " + p.summary
-    : "Muhammad Raz builds backend APIs, data integrations, full-stack products and applied AI systems in India.";
+    : i ? "Explore Muhammad Raz's backend, full-stack, mobile and applied AI engineering projects." : "Muhammad Raz builds reliable APIs, data-intensive systems and full-stack products in India.";
   const dir = "dist" + route;
   mkdirSync(dir, { recursive: true });
   const extra =
@@ -48,7 +48,7 @@ for (const [i, route] of routes.entries()) {
       .replace(
         '<div id="root"></div>',
         route === "/"
-          ? '<div id="root"><header><div class="bar"><a class="name" href="/">Muhammad Raz</a></div></header><main><section id="home"><canvas width="720" height="760" aria-hidden="true"></canvas><div><h1>hey, i\'m <em>raz.</em></h1><div class="role">Backend-focused software engineer</div><p>I build reliable APIs, data integrations and full-stack products. My work spans deployed fuel-station software, transactional booking systems, and practical AI tools using Python, Node.js and PostgreSQL.</p><div class="actions"><a class="cta" href="mailto:raazraz621@gmail.com">Say hello</a></div></div></section></main></div>'
+          ? '<div id="root"><header><div class="bar"><a class="name" href="/">Muhammad Raz</a></div></header><main><section id="home"><div><h1>hey, i\'m <em>raz.</em></h1><div class="role">Muhammad Raz · Backend &amp; Full-Stack Software Engineer</div><p>I build reliable APIs, data-intensive systems and full-stack products using Python, FastAPI, Node.js, TypeScript and PostgreSQL.</p><div class="actions"><a class="cta" href="/#projects">View projects</a><a href="/resume/Muhammad_Raz_Master_Resume.pdf">Resume</a></div></div></section></main></div>'
           : '<div id="root"></div>',
       )
       .replace(/<title>.*?<\/title>/, "<title>" + title + "</title>")

@@ -1,2 +1,3 @@
 User-agent: *
 Allow: /
+Sitemap: https://raaz-raza.vercel.app/sitemap.xml
